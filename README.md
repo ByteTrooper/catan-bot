@@ -1,0 +1,213 @@
+# catanbot
+
+Offline Catan bot experiments on [Catanatron](https://github.com/bcollazo/catanatron), the
+open-source simulator. Nothing here talks to Colonist.io or any live game server: every
+number below comes from games this repo played against itself on one CPU.
+
+Two things live here:
+
+- `catanbot/harness.py` - play N games between named Catanatron bots, rotating seats so a
+  win rate is not a first-seat artefact.
+- `catanbot/bc.py` - behaviour cloning: record AlphaBeta's own decisions in the Catanatron
+  gym environment, train a small numpy MLP to copy them, evaluate the copy.
+
+## Machine
+
+One vCPU, 1 GB RAM, no GPU. Every timing below is from that box.
+
+## Install
+
+`pip install catanatron` is not enough. The published package (3.2.1) ships only Random,
+WeightedRandom and VictoryPoint; AlphaBeta, MCTS, ValueFunction and GreedyPlayouts exist
+only in the git repo. Master declares `requires-python >=3.11` but runs on 3.10:
+
+```
+git clone --depth 1 https://github.com/bcollazo/catanatron.git
+pip install --no-deps --ignore-requires-python -e ./catanatron
+pip install networkx click rich numpy gymnasium==0.29.1
+```
+
+The gym env id in the repo README (`catanatron.gym/Catanatron-v0`) is stale; the registered
+id is `catanatron/Catanatron-v0`.
+
+## Benchmarks: built-in bots, 4 players, BASE map, 10 VP, seats rotated
+
+| match | games | win rate | speed |
+| --- | --- | --- | --- |
+| Random vs 3 Random | 2,000 | 25% each (1 unfinished) | 42.7 games/s |
+| WeightedRandom vs 3 Random | 688 | 46.1% | 48 games/s |
+| ValueFunction vs 3 Random | 171 | 100% | 7.0 games/s |
+| AlphaBeta (depth 2) vs 3 Random | 200 | 100% | 0.44 games/s (2.28 s/game) |
+
+Heads-up (2 players), seats rotated:
+
+| match | games | win rate | speed |
+| --- | --- | --- | --- |
+| AlphaBeta vs Random | 400 | 100% | 1.46 games/s (0.69 s/game) |
+
+## The gym environment, measured
+
+`catanatron/Catanatron-v0`, 1v1 against Random, 614-dim vector observation, 332 discrete
+actions, ~107 decisions per game for a competent policy:
+
+- random policy: 9,536 env steps/s, 20.6 games/s (random games run to the turn limit, so
+  they are long), win rate 47.5% over 200 games
+- the learned policy below: 7,875 env steps/s, 36.7 games/s
+- with AlphaBeta as the opponent: 91 env steps/s, 0.88 games/s
+
+## Learning run v1: behaviour cloning from AlphaBeta
+
+| stage | cost |
+| --- | --- |
+| collect 60 AlphaBeta games (6,517 labelled decisions) | 55 s |
+| train MLP 614-256-332, 12 epochs | 1 s |
+| imitation accuracy on the training decisions | 92.3% |
+| evaluate 400 games vs Random | 11 s |
+
+Result, 1v1 against Random:
+
+| policy | win rate | games |
+| --- | --- | --- |
+| random policy (control) | 47.5% | 200 |
+| behaviour clone v1 | **97.75%** | 400 |
+| AlphaBeta (teacher) | 100% | 400 |
+
+Against its teacher, the clone wins 7.5% (3/40 games). It copies the teacher's single moves
+92% of the time and still loses to it: small per-decision errors compound over a game, and
+the clone never sees the states its own mistakes create.
+
+Caveat on the env numbers: the env always seats the learner as p0 (BLUE, first seat), so
+those win rates are not seat-rotated. The random control at 47.5% shows the seat itself is
+worth almost nothing, so 97.75% is skill, not seating.
+
+
+## Learning run v2: 4-player, 371 AlphaBeta games
+
+The gym env is 1v1 only and always seats the learner first, so the 4-player work uses
+`catanbot/policy.py`: the net as a plain `Player`, same features (1002-dim for 4 players),
+same action-space integers (370 for 4 players), any seat.
+
+Data: 371 AlphaBeta games against 3 random bots, rotating AlphaBeta's seat, 20,519 labelled
+decisions, 1,300 s of play (0.44 games/s). AlphaBeta won all 371 of those games.
+
+| model | hidden | epochs | train acc | holdout acc | 4p vs 3 random | 4p with AlphaBeta |
+| --- | --- | --- | --- | --- | --- | --- |
+| bc_4p_v1 | 256 | 15 | 87.3% | 55.3% | 92.5% (185/200) | 7.6% (8/105, 95% CI 2.5-12.7%) |
+| bc_4p_v2 | 384 | 45 | 98.7% | 54.8% | 91.5% (183/200) | not run |
+
+What got worse, and what it means:
+
+- Holdout accuracy is 55%, not the 87% training number. The net memorises expert moves on
+  states it has seen; on unseen boards it guesses the expert's move about half the time.
+- More capacity and 3x the epochs pushed training accuracy to 98.7% and made the game
+  result slightly worse (91.5% vs 92.5%). Fitting the expert harder is not the lever here.
+- With AlphaBeta at the table the clone wins about 1 game in 13. AlphaBeta wins 100% of the
+  same games. The clone plays a competent game against random opponents and is outclassed
+  by search.
+
+Next lever is DAgger, not capacity: let the clone play, have AlphaBeta label the states the
+clone's own mistakes create, and retrain on the union. `scripts/dagger.py` does that round;
+it has not been run yet.
+
+
+## DAgger round
+
+`scripts/dagger.py` plays the clone (random opponents), asks AlphaBeta what it would do at
+each of the clone's own decisions, and writes the same chunk format. 46 games, 4,976
+labelled states, 205 s of play (AlphaBeta labelling runs at ~47 ms per state). Retrained on
+the union: 21,034 samples, 15 epochs, under 10 s.
+
+| model | data | train acc | expert holdout acc | 4p with AlphaBeta |
+| --- | --- | --- | --- | --- |
+| bc_4p_v1 | 371 expert games | 87.3% | 55.3% | 7.6% (8/105) |
+| bc_4p_dagger | expert + 46 DAgger games | 87.0% | **87.4%** | **9.5% (38/400, 95% CI 6.6-12.4%)** |
+
+The imitation number is the clear win: on a held-out expert chunk the clone had never seen,
+accuracy goes from 55.3% to 87.4% for 205 s of extra play and 10 s of training. The game
+result moves the same direction but less convincingly - 7.6% to 9.5% - and the two intervals
+still overlap, so the direction is established and the size is not. AlphaBeta wins the other
+362 of those 400 games.
+
+
+## Draft of the write-up (numbers only, no conclusions beyond the data)
+
+Four numbers, all measured on one CPU, all on the Catanatron simulator, nothing touching
+Colonist.io:
+
+- AlphaBeta, the strongest fast built-in bot, wins **100%** of 200 four-player games against
+  three random bots.
+- A net trained to copy AlphaBeta wins **92.5%** of 200 four-player games against three
+  random bots (185 wins).
+- The same net, at a table where AlphaBeta is one of the other three seats, wins **10.6%**
+  (50 of 472 games). AlphaBeta wins the other 422; the two random seats win none.
+- Copying AlphaBeta's moves on expert games the net had never seen went from **55.3%** to
+  **87.4%** after one DAgger round (46 games of self-play, 4,976 states labelled by
+  AlphaBeta, 205 s of play, 10 s of retraining).
+
+What DAgger fixed: the net's behaviour on the states its own mistakes create. Before the
+round it had only ever seen states a perfect player produces, so once it drifted it was
+guessing. After the round it imitates the expert on unseen games almost as well as on its
+training set: 87.4% against 87.0% training accuracy.
+
+What DAgger did not fix: the result against the bot it copied. Before the round, 8.2%
+(17/207, 95% CI 4.5-12.0%). After it, 10.6% (50/472, 95% CI 7.8-13.4%). The difference is
++2.4 points with a 95% interval of -2.3 to +7.0 (z = 1.0): not established. Separating a gap
+that size would need about 2,460 games per arm, 1.55 hours of play per arm at 0.44 games/s,
+3.1 hours in total on this CPU.
+
+The plain sentence: imitation accuracy is not playing strength. A net went from guessing the
+expert's move half the time to matching it seven times in eight, and its win rate against
+that same expert moved two points, inside the noise. The errors that remain are the ones the
+expert never makes and never has to recover from, and a game is decided by those, not by the
+average action.
+
+
+## Search on top of the clone
+
+`SearchPolicyPlayer` (in `catanbot/policy.py`): the clone proposes its top-k moves for the
+current state, each candidate is executed on a copy of the game, Catanatron's value function
+scores the resulting position, and the best is played. No training at all - the clone
+supplies the candidate set, the value function supplies the judgement.
+
+4-player, seats rotated:
+
+| bot | vs 3 random | with AlphaBeta at the table | speed |
+| --- | --- | --- | --- |
+| clone alone (top_k = 1) | 92.0% (184/200) | 10.6% (50/472) | 18.6 games/s vs random, 0.44 vs AlphaBeta |
+| clone + 1-ply search, k = 4 | **100%** (200/200) | **35.8% (69/193, 95% CI 29.0-42.5%)** | 11.2 games/s vs random, 0.34-0.39 vs AlphaBeta |
+| clone + 1-ply search, k = 8 | 100% (200/200) | 36.3% (33/91, 95% CI 26.4-46.1%) | 8.6 games/s vs random, 0.30 vs AlphaBeta |
+| AlphaBeta | 100% (200/200) | wins the other 124 of those 193 | 0.44 games/s |
+
+Search moved the number that imitation could not: from 10.6% to 35.8% against a table with
+AlphaBeta in it, a gap far outside the noise, for no training and about 40 lines of code.
+Widening the candidate set from 4 to 8 buys nothing measurable (36.3% vs 35.8%), so the search
+stops paying at k=4. Against three random bots the search version is perfect over 200 games.
+Against AlphaBeta it still loses about two games in three, so the honest reading is that the value function plus a small
+candidate set is a large improvement over the clone and still well short of search that plans
+two moves deep.
+
+
+## What a full learning run would cost here
+
+- AlphaBeta expert games cost 0.44-1.46 games/s, so 10x the data above is ~10 minutes, not
+  a problem.
+- A PPO/self-play run is the problem: 1e6-1e7 environment steps at a net-based policy's
+  ~800-8,000 steps/s is 20 minutes to 3.5 hours per 1e6-1e7 steps, and every evaluation
+  against AlphaBeta drops throughput to 91 steps/s.
+- Meaningful Catan RL (the published Catanatron experiments) used millions of games with
+  GPU self-play. On this CPU that is days, not hours.
+
+So the honest plan is: more expert data, then DAgger-style correction on the clone's own
+states, and only then a masked PPO run if a GPU or free tier appears.
+
+## Reproduce
+
+```
+python3 tests/test_harness.py
+python3 scripts/play_matches.py --players AB,R,R,R --games 100
+python3 scripts/train_bc.py --games 60 --epochs 12 --out models/bc_v1.npz
+python3 scripts/eval_policy.py --model models/bc_v1.npz --opponent R --games 400
+python3 scripts/collect_expert.py --games 60 --budget 100 --out data/expert
+python3 scripts/train_v2.py --data data/expert --epochs 15 --out models/bc_4p_v1.npz
+python3 scripts/eval_4p.py --model models/bc_4p_v1.npz --specs L,AB,R,R --games 100
+```

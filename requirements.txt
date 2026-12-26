@@ -1,0 +1,6 @@
+# catanatron from git master (see README): pip install --no-deps --ignore-requires-python -e ./catanatron
+networkx
+click
+rich
+numpy
+gymnasium==0.29.1
