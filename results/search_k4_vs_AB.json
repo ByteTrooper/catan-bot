@@ -1,0 +1,6 @@
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 28, "unfinished": 0, "wins": {"L": 9, "AB": 19, "R": 0}, "win_rate_L": 0.3214, "seconds": 86.8, "games_per_sec": 0.323, "avg_turns": 88.6}
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 33, "unfinished": 0, "wins": {"L": 7, "AB": 26, "R": 0}, "win_rate_L": 0.2121, "seconds": 92.3, "games_per_sec": 0.358, "avg_turns": 84.2}
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 36, "unfinished": 0, "wins": {"L": 17, "AB": 19, "R": 0}, "win_rate_L": 0.4722, "seconds": 92.6, "games_per_sec": 0.389, "avg_turns": 82.0}
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 35, "unfinished": 0, "wins": {"L": 9, "AB": 26, "R": 0}, "win_rate_L": 0.2571, "seconds": 93.5, "games_per_sec": 0.375, "avg_turns": 79.1}
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 32, "unfinished": 0, "wins": {"L": 15, "AB": 17, "R": 0}, "win_rate_L": 0.4688, "seconds": 93.3, "games_per_sec": 0.343, "avg_turns": 89.7}
+{"model": "models/bc_4p_dagger.npz", "top_k": 4, "specs": ["L", "AB", "R", "R"], "games": 29, "unfinished": 0, "wins": {"L": 12, "AB": 17, "R": 0}, "win_rate_L": 0.4138, "seconds": 85.2, "games_per_sec": 0.34, "avg_turns": 84.2}

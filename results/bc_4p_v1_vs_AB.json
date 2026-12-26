@@ -1,0 +1,7 @@
+{"specs": ["L", "AB", "R", "R"], "games": 35, "unfinished": 0, "wins": {"L": 4, "AB": 31, "R": 0}, "win_rate_L": 0.1143, "seconds": 101.3, "games_per_sec": 0.345, "avg_turns": 88.0, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 38, "unfinished": 0, "wins": {"L": 1, "AB": 37, "R": 0}, "win_rate_L": 0.0263, "seconds": 105.6, "games_per_sec": 0.36, "avg_turns": 84.5, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 32, "unfinished": 0, "wins": {"L": 3, "AB": 29, "R": 0}, "win_rate_L": 0.0938, "seconds": 101.6, "games_per_sec": 0.315, "avg_turns": 90.7, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 34, "unfinished": 0, "wins": {"L": 2, "AB": 32, "R": 0}, "win_rate_L": 0.0588, "seconds": 101.0, "games_per_sec": 0.337, "avg_turns": 88.9, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 35, "unfinished": 0, "wins": {"L": 5, "AB": 30, "R": 0}, "win_rate_L": 0.1429, "seconds": 101.1, "games_per_sec": 0.346, "avg_turns": 86.7, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 33, "unfinished": 0, "wins": {"L": 2, "AB": 31, "R": 0}, "win_rate_L": 0.0606, "seconds": 100.6, "games_per_sec": 0.328, "avg_turns": 90.2, "model": "models/bc_4p_v1.npz"}
+{"specs": ["L", "AB", "R", "R"], "games": 31, "unfinished": 0, "wins": {"L": 2, "AB": 29, "R": 0}, "win_rate_L": 0.0645, "seconds": 100.4, "games_per_sec": 0.309, "avg_turns": 88.8, "model": "models/bc_4p_v1.npz"}

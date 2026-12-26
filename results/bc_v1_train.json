@@ -1,0 +1,78 @@
+{
+  "games": 60,
+  "decisions": 6517,
+  "collect_seconds": 55.18,
+  "expert": "AlphaBeta depth 2",
+  "opponent_during_collection": "R",
+  "hidden": 256,
+  "epochs": 12,
+  "lr": 0.001,
+  "train": {
+    "history": [
+      {
+        "epoch": 1,
+        "loss": 0.9059,
+        "train_acc": 0.7629
+      },
+      {
+        "epoch": 2,
+        "loss": 0.6465,
+        "train_acc": 0.7985
+      },
+      {
+        "epoch": 3,
+        "loss": 0.5844,
+        "train_acc": 0.8185
+      },
+      {
+        "epoch": 4,
+        "loss": 0.5409,
+        "train_acc": 0.8265
+      },
+      {
+        "epoch": 5,
+        "loss": 0.4995,
+        "train_acc": 0.8521
+      },
+      {
+        "epoch": 6,
+        "loss": 0.4616,
+        "train_acc": 0.8696
+      },
+      {
+        "epoch": 7,
+        "loss": 0.4332,
+        "train_acc": 0.8841
+      },
+      {
+        "epoch": 8,
+        "loss": 0.4025,
+        "train_acc": 0.8886
+      },
+      {
+        "epoch": 9,
+        "loss": 0.3749,
+        "train_acc": 0.9026
+      },
+      {
+        "epoch": 10,
+        "loss": 0.3494,
+        "train_acc": 0.9038
+      },
+      {
+        "epoch": 11,
+        "loss": 0.3253,
+        "train_acc": 0.9153
+      },
+      {
+        "epoch": 12,
+        "loss": 0.3053,
+        "train_acc": 0.9228
+      }
+    ],
+    "train_seconds": 0.83,
+    "samples": 6517
+  },
+  "total_seconds": 56.1,
+  "model": "models/bc_v1.npz"
+}

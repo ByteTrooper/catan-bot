@@ -1,0 +1,1 @@
+{"specs": ["L", "R", "R", "R"], "games": 200, "unfinished": 0, "wins": {"L": 185, "R": 15}, "win_rate_L": 0.925, "seconds": 5.3, "games_per_sec": 37.984, "avg_turns": 144.1, "model": "models/bc_4p_v1.npz"}

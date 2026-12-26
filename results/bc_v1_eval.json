@@ -1,0 +1,2 @@
+{"opponent": "R", "games": 400, "wins": 391, "win_rate": 0.9775, "seconds": 10.89, "games_per_sec": 36.725, "steps_per_sec": 7875.1, "model": "models/bc_v1.npz"}
+{"opponent": "AB", "games": 40, "wins": 3, "win_rate": 0.075, "seconds": 45.29, "games_per_sec": 0.883, "steps_per_sec": 91.2, "model": "models/bc_v1.npz"}

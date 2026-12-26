@@ -1,0 +1,48 @@
+{
+ "baseline_random_4p": {
+  "games": 2000,
+  "wins": {
+   "R": 1999
+  },
+  "seconds": 0.0,
+  "turns": 675779,
+  "unfinished": 1
+ },
+ "baseline_W_4p": {
+  "games": 688,
+  "wins": {
+   "W": 317,
+   "R": 371
+  },
+  "seconds": 0.0,
+  "turns": 201858,
+  "unfinished": 0
+ },
+ "AB_vs_R_2p": {
+  "games": 400,
+  "wins": {
+   "AB": 400
+  },
+  "seconds": 0.0,
+  "turns": 26887,
+  "unfinished": 0
+ },
+ "AB_vs_3R_4p": {
+  "games": 200,
+  "wins": {
+   "AB": 200
+  },
+  "seconds": 0.0,
+  "turns": 16633,
+  "unfinished": 0
+ },
+ "F_vs_3R_4p": {
+  "games": 71,
+  "wins": {
+   "F": 71
+  },
+  "seconds": 0.0,
+  "turns": 6039,
+  "unfinished": 0
+ }
+}
