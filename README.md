@@ -211,3 +211,11 @@ python3 scripts/collect_expert.py --games 60 --budget 100 --out data/expert
 python3 scripts/train_v2.py --data data/expert --epochs 15 --out models/bc_4p_v1.npz
 python3 scripts/eval_4p.py --model models/bc_4p_v1.npz --specs L,AB,R,R --games 100
 ```
+
+
+## Verified
+
+Last run on 27 Dec 2026, against Catanatron master at commit `ecf931181b9a65bb4116a2153fb78c16f1438e00`
+(8 Sep 2026), Python 3.10.12 on one vCPU. `tests/test_harness.py` passes, and every command in
+Reproduce runs end to end: collection, training, the 1v1 evaluation, and the 4-player evaluation with
+the shipped models. Master moves, so if one of these breaks, check that commit first.
