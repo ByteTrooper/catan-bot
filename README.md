@@ -32,9 +32,10 @@ id is `catanatron/Catanatron-v0`.
 
 ## What these tables are measured on
 
-Every number in this README that says "with AlphaBeta at the table" is a **four-player
-table of one AlphaBetaPlayer seat and two random bots** (specs `AB,R,R`), seats rotated.
-It is not a three-AlphaBeta table.
+Numbers in this README that say "with AlphaBeta at the table" are measured on a **four-player
+table of one AlphaBetaPlayer seat and two random bots** (specs `AB,R,R`), seats rotated, with one
+exception: the second depth design in the search section, 400 games with depth 2 and depth 1 at the
+same table alongside one AlphaBeta and one random. None of these is a three-AlphaBeta table.
 
 That matters when comparing with other Catan work. `TSVRN9/settlers_of_catan_rl` reports
 93.9% [92.2, 95.2] over 1,000 games against **three** AlphaBeta seats, which is a much
@@ -89,8 +90,8 @@ Result, 1v1 against Random:
 | behaviour clone v1 | **97.75%** | 400 |
 | AlphaBeta (teacher) | 100% | 400 |
 
-Against its teacher, the clone wins 7.5% (3/40 games). It copies the teacher's single moves
-92% of the time and still loses to it: small per-decision errors compound over a game, and
+Against its teacher, the clone wins 7.5% (3/40, 95% CI 2.6-19.9%). It copies the teacher's single
+moves 92% of the time and still loses to it: small per-decision errors compound over a game, and
 the clone never sees the states its own mistakes create.
 
 Caveat on the env numbers: the env always seats the learner as p0 (BLUE, first seat), so
@@ -123,8 +124,8 @@ What got worse, and what it means:
   by search.
 
 Next lever is DAgger, not capacity: let the clone play, have AlphaBeta label the states the
-clone's own mistakes create, and retrain on the union. `scripts/dagger.py` does that round;
-it has not been run yet.
+clone's own mistakes create, and retrain on the union. `scripts/dagger.py` does that round, and the
+round has been run; the numbers are in the DAgger section below.
 
 
 ## DAgger round
@@ -198,8 +199,9 @@ supplies the candidate set, the value function supplies the judgement.
 
 Search moved the number that imitation could not: from 10.6% to 35.8% against a table with
 AlphaBeta in it, a gap far outside the noise, for no training and about 40 lines of code.
-Widening the candidate set from 4 to 8 buys nothing measurable (36.3% vs 35.8%), so the search
-stops paying at width k=4. Against three random bots the search version is perfect over 200 games.
+Widening the candidate set from 4 to 8 showed no measurable gain (36.3% on 91 games against 35.8%
+on 193), and the 8-candidate arm is too small to bound a loss either: its 95% interval, 26.4 to
+46.1, covers both. Against three random bots the search version is perfect over 200 games.
 
 **Depth is a different story.** Two plies on the same four candidates - our move, then each
 other seat's best reply, same value function at the leaves - took the same table from 31.4%
