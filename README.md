@@ -237,3 +237,29 @@ python3 scripts/collect_expert.py --games 60 --budget 100 --out data/expert
 python3 scripts/train_v2.py --data data/expert --epochs 15 --out models/bc_4p_v1.npz
 python3 scripts/eval_4p.py --model models/bc_4p_v1.npz --specs L,AB,R,R --games 100
 ```
+
+### Arena, search depth, and the leaf counts that prove it
+
+`scripts/arena.py` plays arms interleaved: game i is played for arm A, then arm B, then arm C
+in the same process, with the same seed and seat rotation, because the engine is not
+bit-reproducible across processes (see `docs/VALUE-NET-FAILURES.md`). Each finished game is
+appended to its own JSONL, so a restart costs only the games in flight. Every line records
+`leaves` and `searched`: the number of leaf value-function calls and the number of decisions
+the search made in that game, so the depth of an arm can be checked from the results file
+rather than taken on trust.
+
+```
+python3 scripts/node_counts.py            # leaves per decision at depth 1, 2, 3 on the same positions
+python3 scripts/arena.py \
+    --arm-a bot:models/bc_4p_dagger.npz:4:1 --arm-b bot:models/bc_4p_dagger.npz:4:2 \
+    --arm-c bot:models/bc_4p_dagger.npz:4:3 --table AB,R,R --games 400 \
+    --out-a results/arena/d1.jsonl --out-b results/arena/d2.jsonl \
+    --out-c results/arena/d3.jsonl --seed-base 20261228
+python3 scripts/analyze.py results/arena/d1.jsonl results/arena/d2.jsonl
+```
+
+`scripts/node_counts.py` reports 3.67, 13.0 and 33.7 leaf evaluations per decision at depths
+1, 2 and 3 on the same six positions (below the 4, 16 and 64 that four candidates times four
+replies would give, because most nodes have fewer than four playable actions). `scripts/analyze.py`
+reports each arm's win rate with a Wilson interval, the paired difference with a normal and a
+bootstrap interval, and an exact McNemar test on the discordant games.
