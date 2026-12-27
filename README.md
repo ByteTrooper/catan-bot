@@ -210,7 +210,7 @@ AlphaBeta, one random, seats rotated), gave +8.8 points (95% CI +2.0 to +15.5, p
 the gain is not an artefact of the two-arm table. Depth 2 costs almost nothing in wall clock
 here (0.33 games/s against 0.35) because AlphaBeta's own search dominates the time.
 
-The headline: width stopped paying at four candidates, and depth did not.
+The headline: width stopped paying at four candidates, and depth paid at two plies and not at three.
 
 
 ## What a full learning run would cost here
