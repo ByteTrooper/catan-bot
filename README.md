@@ -264,6 +264,18 @@ replies would give, because most nodes have fewer than four playable actions). `
 reports each arm's win rate with a Wilson interval, the paired difference with a normal and a
 bootstrap interval, and an exact McNemar test on the discordant games.
 
+Three plies were tested against two, interleaved, at 400 games a side: depth 3 scored 40.2% against
+41.5% for depth 2 (paired -1.2 points, 95% CI -6.5 to +4.0) while evaluating 22.0 leaves per decision
+against 9.5, about 2.3 times the search work.
+
+Opening completion was re-tested interleaved on top of depth 2, 400 games a side: 36.2% against 41.2%
+for depth 2 alone (paired -5.0 points, 95% CI -11.1 to +1.1), which bounds any gain from it at +1.1
+points.
+
+In `results/arena/`, the leaf counts on the first 92 games of each of the two depth arms predate the
+instrumentation and are absent from those lines rather than zero; the remaining 308 games in each arm,
+and all 400 in the other three, carry both counts.
+
 For a run longer than one shell call allows, `bash scripts/run_chunks.sh <budget-seconds> <arena args>`
 restarts the arena in foreground chunks so a killed chunk costs only the games in flight. Run it with
 `bash`, because the file is stored without the executable bit.
