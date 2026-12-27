@@ -131,18 +131,58 @@ class DaggerPolicyPlayer(PolicyPlayer):
 
 
 class SearchPolicyPlayer(PolicyPlayer):
-    """The clone proposes its top-k moves; a 1-ply value check picks among them.
+    """The clone proposes its top-k moves; a value check on the result picks one.
 
-    No training: the clone supplies the candidate set, Catanatron's value function
-    supplies the judgement of the resulting position.
+    depth=1 (default): each candidate is played out once and Catanatron's value
+    function scores the resulting position - the search measured in the write-up.
+    depth=2: after each candidate, the next seat's best reply (also top-k from the
+    clone, minimax over seats) is played out and that leaf is scored. No training
+    either way: the clone supplies candidates, the value function supplies judgement.
     """
 
-    def __init__(self, color, net, top_k=4, value_name="base_fn", map_type="BASE"):
+    def __init__(self, color, net, top_k=4, value_name="base_fn", map_type="BASE", depth=1,
+                 value_fn=None, freeze_rng=True):
         super().__init__(color, net, map_type)
         from catanatron.players.value import get_value_fn
         self.top_k = top_k
-        self.value_fn = get_value_fn(value_name, None)
+        self.value_fn = value_fn if value_fn is not None else get_value_fn(value_name, None)
+        self.depth = depth
+        self.freeze_rng = freeze_rng
         self.searched = 0
+        self.leaves = 0
+
+    def _candidates(self, game, color, mapping):
+        colors = tuple(game.state.colors)
+        obs = observation(game, color, len(colors), self.map_type)
+        logits = self.net.logits(obs[None, :])[0]
+        return sorted(mapping, key=lambda i: -logits[i])[: self.top_k]
+
+    def _search(self, game, plies):
+        """Value for self.color of `game`, with `plies` more decision plies to go."""
+        winner = game.winning_color()
+        if winner is not None:
+            return 1e18 if winner == self.color else -1e18
+        color = game.state.current_color()
+        colors = tuple(game.state.colors)
+        mapping = valid_action_map(game, colors, self.map_type)
+        if not mapping:
+            return self.value_fn(game, self.color)
+        maximize = color == self.color
+        best = None
+        for i in self._candidates(game, color, mapping):
+            probe = game.copy()
+            try:
+                probe.execute(mapping[i])
+            except Exception:
+                continue
+            if plies <= 1:
+                self.leaves += 1
+                value = self.value_fn(probe, self.color)
+            else:
+                value = self._search(probe, plies - 1)
+            if best is None or (value > best if maximize else value < best):
+                best = value
+        return self.value_fn(game, self.color) if best is None else best
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1:
@@ -152,18 +192,28 @@ class SearchPolicyPlayer(PolicyPlayer):
         if not mapping:
             self.fallbacks += 1
             return game.state.random.choice(playable_actions)
-        obs = observation(game, self.color, len(colors), self.map_type)
-        logits = self.net.logits(obs[None, :])[0]
-        candidates = sorted(mapping, key=lambda i: -logits[i])[: self.top_k]
+        candidates = self._candidates(game, self.color, mapping)
         best, best_value = None, float("-inf")
-        for i in candidates:
-            probe = game.copy()
-            try:
-                probe.execute(mapping[i])
-                value = self.value_fn(probe, self.color)
-            except Exception:
-                continue
-            if value > best_value:
-                best_value, best = value, mapping[i]
+        # Game.copy() shares the RNG object with the real game (game.py sets
+        # game_copy.random = self.random), so a probe that executes a ROLL would
+        # consume the real game's dice. Freeze the state across the probe loop.
+        rng_state = game.random.getstate()
+        try:
+            for i in candidates:
+                probe = game.copy()
+                try:
+                    probe.execute(mapping[i])
+                    if self.depth <= 1:
+                        self.leaves += 1
+                        value = self.value_fn(probe, self.color)
+                    else:
+                        value = self._search(probe, self.depth - 1)
+                except Exception:
+                    continue
+                if value > best_value:
+                    best_value, best = value, mapping[i]
+        finally:
+            if self.freeze_rng:
+                game.random.setstate(rng_state)
         self.searched += 1
         return best if best is not None else mapping[candidates[0]]
