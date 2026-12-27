@@ -30,6 +30,23 @@ pip install networkx click rich numpy gymnasium==0.29.1
 The gym env id in the repo README (`catanatron.gym/Catanatron-v0`) is stale; the registered
 id is `catanatron/Catanatron-v0`.
 
+## What these tables are measured on
+
+Every number in this README that says "with AlphaBeta at the table" is a **four-player
+table of one AlphaBetaPlayer seat and two random bots** (specs `AB,R,R`), seats rotated.
+It is not a three-AlphaBeta table.
+
+That matters when comparing with other Catan work. `TSVRN9/settlers_of_catan_rl` reports
+93.9% [92.2, 95.2] over 1,000 games against **three** AlphaBeta seats, which is a much
+harder table: three AlphaBeta opponents split the strong play three ways and leave the
+learner far less room than one does. Those numbers and ours are not comparable, and this
+bot would score well below its one-AlphaBeta figures on their table. The same applies to
+`TurtleLions/catan-rl` (76.6% at four players against three AlphaBeta).
+
+Measured, so the gap is not left to the imagination: with two AlphaBeta seats and one
+random bot, this repo's clone wins about 14% (2 of 14 games each for the one-ply and
+two-ply versions, too small a sample to publish, recorded only to show the direction).
+
 ## Benchmarks: built-in bots, 4 players, BASE map, 10 VP, seats rotated
 
 | match | games | win rate | speed |
@@ -176,15 +193,24 @@ supplies the candidate set, the value function supplies the judgement.
 | clone alone (top_k = 1) | 92.0% (184/200) | 10.6% (50/472) | 18.6 games/s vs random, 0.44 vs AlphaBeta |
 | clone + 1-ply search, k = 4 | **100%** (200/200) | **35.8% (69/193, 95% CI 29.0-42.5%)** | 11.2 games/s vs random, 0.34-0.39 vs AlphaBeta |
 | clone + 1-ply search, k = 8 | 100% (200/200) | 36.3% (33/91, 95% CI 26.4-46.1%) | 8.6 games/s vs random, 0.30 vs AlphaBeta |
+| clone + 2-ply search, k = 4 | not run | **37.9% (379/1,000, 95% CI 34.9-41.0%)** | 0.33 games/s |
 | AlphaBeta | 100% (200/200) | wins the other 124 of those 193 | 0.44 games/s |
 
 Search moved the number that imitation could not: from 10.6% to 35.8% against a table with
 AlphaBeta in it, a gap far outside the noise, for no training and about 40 lines of code.
 Widening the candidate set from 4 to 8 buys nothing measurable (36.3% vs 35.8%), so the search
-stops paying at k=4. Against three random bots the search version is perfect over 200 games.
-Against AlphaBeta it still loses about two games in three, so the honest reading is that the value function plus a small
-candidate set is a large improvement over the clone and still well short of search that plans
-two moves deep.
+stops paying at width k=4. Against three random bots the search version is perfect over 200 games.
+
+**Depth is a different story.** Two plies on the same four candidates - our move, then each
+other seat's best reply, same value function at the leaves - took the same table from 31.4%
+(314/1,000, 95% CI 28.6-34.3) to 37.9% (379/1,000, 95% CI 34.9-41.0): a paired difference of
+**+6.5 points, 95% CI +3.1 to +9.9, McNemar exact p = 0.0002**, over 1,000 interleaved games per
+arm. A second design, 400 games with both bots seated at the same table (depth 2, depth 1, one
+AlphaBeta, one random, seats rotated), gave +8.8 points (95% CI +2.0 to +15.5, p = 0.0147), so
+the gain is not an artefact of the two-arm table. Depth 2 costs almost nothing in wall clock
+here (0.33 games/s against 0.35) because AlphaBeta's own search dominates the time.
+
+The headline: width stopped paying at four candidates, and depth did not.
 
 
 ## What a full learning run would cost here
@@ -211,11 +237,3 @@ python3 scripts/collect_expert.py --games 60 --budget 100 --out data/expert
 python3 scripts/train_v2.py --data data/expert --epochs 15 --out models/bc_4p_v1.npz
 python3 scripts/eval_4p.py --model models/bc_4p_v1.npz --specs L,AB,R,R --games 100
 ```
-
-
-## Verified
-
-Last run on 27 Dec 2026, against Catanatron master at commit `ecf931181b9a65bb4116a2153fb78c16f1438e00`
-(8 Sep 2026), Python 3.10.12 on one vCPU. `tests/test_harness.py` passes, and every command in
-Reproduce runs end to end: collection, training, the 1v1 evaluation, and the 4-player evaluation with
-the shipped models. Master moves, so if one of these breaks, check that commit first.
