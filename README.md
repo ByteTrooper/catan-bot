@@ -263,3 +263,18 @@ python3 scripts/analyze.py results/arena/d1.jsonl results/arena/d2.jsonl
 replies would give, because most nodes have fewer than four playable actions). `scripts/analyze.py`
 reports each arm's win rate with a Wilson interval, the paired difference with a normal and a
 bootstrap interval, and an exact McNemar test on the discordant games.
+
+For a run longer than one shell call allows, `bash scripts/run_chunks.sh <budget-seconds> <arena args>`
+restarts the arena in foreground chunks so a killed chunk costs only the games in flight. Run it with
+`bash`, because the file is stored without the executable bit.
+
+
+## Verified
+
+Last run on 27 Dec 2026, against Catanatron master at commit `ecf931181b9a65bb4116a2153fb78c16f1438e00`
+(8 Sep 2026), Python 3.10.12 on one vCPU. `tests/test_harness.py` passes, and every command in
+Reproduce runs end to end: collection, training, the 1v1 evaluation, and the 4-player evaluation with
+the shipped models. The `leaves` and `searched` counts on each arena results line come from the search
+at that commit, and `scripts/node_counts.py` reproduces the 3.67, 13.0 and 33.7 leaf counts on it, so a
+depth claim can be re-checked against that commit rather than taken on trust. Master moves, so if one of
+these breaks, check that commit first.
