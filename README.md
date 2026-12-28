@@ -1,5 +1,7 @@
 # catanbot
 
+[![tests](https://github.com/ByteTrooper/catan-bot/actions/workflows/tests.yml/badge.svg)](https://github.com/ByteTrooper/catan-bot/actions/workflows/tests.yml)
+
 Offline Catan bot experiments on [Catanatron](https://github.com/bcollazo/catanatron), the
 open-source simulator. Nothing here talks to Colonist.io or any live game server: every
 number below comes from games this repo played against itself on one CPU.
