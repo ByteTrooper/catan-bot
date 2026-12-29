@@ -70,7 +70,8 @@ def main():
     print(f"arm A: {a_path}\narm B: {b_path}")
     print(f"games in common: {n} (A has {len(A)}, B has {len(B)})")
     if n == 0:
-        return
+        print("no games in common, so there is nothing to compare")
+        sys.exit(2)
     for name, D in (("A", A), ("B", B)):
         recs = [D[g] for g in games]
         k = sum(r["won"] for r in recs)
@@ -86,9 +87,12 @@ def main():
     b = sum(1 for g in games if A[g]["won"] == 1 and B[g]["won"] == 0)
     c = sum(1 for g in games if A[g]["won"] == 0 and B[g]["won"] == 1)
     p_mc = binom_two_sided(min(b, c), b + c)
-    print(f"\npaired diff (A-B): {100*m:+.1f} points"
-          f"  normal 95% [{100*lo:+.1f}, {100*hi:+.1f}]"
-          f"  bootstrap 95% [{100*blo:+.1f}, {100*bhi:+.1f}]")
+    if n < 2:
+        spread = "no interval: a paired interval needs at least two paired games"
+    else:
+        spread = (f"normal 95% [{100*lo:+.1f}, {100*hi:+.1f}]"
+                  f"  bootstrap 95% [{100*blo:+.1f}, {100*bhi:+.1f}]")
+    print(f"\npaired diff (A-B): {100*m:+.1f} points  {spread}")
     print(f"discordant: A wins {b}, B wins {c}  McNemar exact p = {p_mc:.4g}")
     both = sum(1 for g in games if A[g]["won"] == 1 and B[g]["won"] == 1)
     neither = sum(1 for g in games if A[g]["won"] == 0 and B[g]["won"] == 0)
