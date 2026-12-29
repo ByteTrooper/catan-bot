@@ -27,6 +27,9 @@ jobs:
       - name: Leaf counts run on the same positions
         run: python scripts/node_counts.py
 
+      - name: Analysis handles an empty comparison and a single paired game
+        run: python tests/test_analyze.py
+
       - name: The published depth-2 against depth-1 result still analyses to +6.2 points
         run: |
           python scripts/analyze.py results/arena/q1_d2.jsonl results/arena/q1_d1.jsonl | tee analysis.txt
